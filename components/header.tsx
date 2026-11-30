@@ -51,7 +51,7 @@ export function Header() {
             strokeWidth={1.2}
           /> 
           <span className="leading-tight font-inter">
-            Black Friday — Achetez 2 produits, le 3ème offert ! · Promo Code : FRIDAY26
+            Livraison gratuite à partir de 70€ — Ne ratez pas l’offre !
           </span>  
         </span> 
         {/* <button
