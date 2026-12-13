@@ -50,7 +50,10 @@ export function CartDrawer() {
     hydrate,
     updateItem,
     removeItem,
+    applyDiscount,
+    removeDiscount,
   } = useCartStore();
+  const [promoCode, setPromoCode] = useState("");
   const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
   const canOrder = useCanOrder();
 
@@ -88,6 +91,31 @@ export function CartDrawer() {
     );
     return sum + (tierTotal ?? Number(line.cost.totalAmount.amount));
   }, 0);
+
+  const appliedCode = cart?.discountCodes.find((code) => code.applicable)?.code;
+
+  async function submitPromoCode(event: React.FormEvent) {
+    event.preventDefault();
+    try {
+      await applyDiscount(promoCode);
+      setPromoCode("");
+      toast.success("Code promo appliqué.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Impossible d'appliquer le code promo.",
+      );
+    }
+  }
+
+  async function clearPromoCode() {
+    try {
+      await removeDiscount();
+    } catch {
+      toast.error("Impossible de retirer le code promo.");
+    }
+  }
 
   async function goToCheckout() {
     if (!canOrder) {
@@ -228,6 +256,40 @@ export function CartDrawer() {
                 )}
               </span>
             </div>
+            {appliedCode ? (
+              <div className="flex items-center justify-between rounded-sm bg-[#f1ede4] px-3 py-2 font-roboto text-xs text-[#171715]">
+                <span>
+                  Code <strong>{appliedCode}</strong> appliqué (remise visible au paiement)
+                </span>
+                <button
+                  aria-label="Retirer le code promo"
+                  className="text-[#8a8478] hover:text-[#171715] disabled:opacity-40"
+                  disabled={!canOrder || isLoading}
+                  onClick={clearPromoCode}
+                  type="button"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            ) : (
+              <form className="flex gap-2" onSubmit={submitPromoCode}>
+                <input
+                  aria-label="Code promo"
+                  className="min-w-0 flex-1 rounded-sm border border-[#a77d38]/40 px-3 py-2 font-roboto text-base text-[#171715] outline-none focus:border-[#0e3927] sm:text-sm"
+                  maxLength={64}
+                  onChange={(event) => setPromoCode(event.target.value)}
+                  placeholder="Code promo"
+                  value={promoCode}
+                />
+                <button
+                  className="rounded-sm border border-[#0e3927] px-4 font-roboto text-xs font-semibold text-[#0e3927] disabled:opacity-40"
+                  disabled={!canOrder || isLoading || !promoCode.trim()}
+                  type="submit"
+                >
+                  Valider
+                </button>
+              </form>
+            )}
             <button
               className="inline-flex w-full items-center justify-center rounded-sm bg-[#0e3927] px-6 py-3.5 font-roboto text-xs font-semibold tracking-[0.06em] text-white transition-colors hover:bg-[#0a2c1c] disabled:opacity-50 sm:text-sm"
               disabled={!canOrder || isCreatingCheckout || isLoading}
